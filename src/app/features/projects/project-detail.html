@@ -37,6 +37,7 @@
   <div class="mb-6">
     <div class="flex items-center justify-between mb-4">
       <h2 class="text-lg font-semibold text-gray-900">Fonctionnalités</h2>
+      <a [routerLink]="['/projects', project()?.id, 'features', 'new']" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">+ Ajouter</a>
     </div>
 
     <div class="space-y-3">

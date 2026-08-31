@@ -1,6 +1,6 @@
-import { afterNextRender, Component, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ProjectService } from '../../core/services/project.service';
 import { NotificationService } from '../../shared/services/notification.service';
 import { of, switchMap } from 'rxjs';
@@ -18,7 +18,7 @@ export class FeatureForm {
   private readonly notify = inject(NotificationService);
 
   readonly form = this.fb.nonNullable.group({
-    name: [''],
+    name: ['', Validators.required],
     description: [''],
     complexity: ['moyen' as 'simple' | 'moyen' | 'complexe'],
     hourly_rate: [0],
@@ -28,11 +28,18 @@ export class FeatureForm {
   projectId = 0;
   featureId = 0;
   estimateId = 0;
+  readonly isCreate = signal(false);
   readonly error = signal('');
+  readonly title = computed(() => (this.isCreate() ? 'Ajouter une fonctionnalité' : 'Ajuster la fonctionnalité'));
+  readonly submitLabel = computed(() => (this.isCreate() ? 'Créer' : 'Enregistrer'));
 
   constructor() {
     this.projectId = +this.route.snapshot.params['id'];
-    this.featureId = +this.route.snapshot.params['featureId'];
+    const rawFeatureId = this.route.snapshot.params['featureId'];
+    this.isCreate.set(!rawFeatureId || rawFeatureId === 'new');
+    this.featureId = this.isCreate() ? 0 : +rawFeatureId;
+
+    if (this.isCreate()) return;
 
     afterNextRender(() => {
       this.projectService.getFeature(this.featureId).subscribe({
@@ -44,7 +51,7 @@ export class FeatureForm {
           });
         },
         error: () => {
-          this.error.set("Impossible de charger la fonctionnalité");
+          this.error.set('Impossible de charger la fonctionnalité');
         },
       });
       this.projectService.getEstimate(this.featureId).subscribe({
@@ -60,9 +67,35 @@ export class FeatureForm {
   }
 
   submit() {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
     this.error.set('');
 
     const data = this.form.getRawValue();
+
+    if (this.isCreate()) {
+      this.projectService
+        .createFeature(this.projectId, {
+          name: data.name,
+          description: data.description || undefined,
+          complexity: data.complexity,
+          hourly_rate: data.hourly_rate,
+          total_hours: data.total_hours,
+        } as unknown as Record<string, unknown> as never)
+        .subscribe({
+          next: () => {
+            this.notify.success('Fonctionnalité créée');
+            this.router.navigate(['/projects', this.projectId]);
+          },
+          error: (err) => {
+            this.error.set(err.error?.message || 'Erreur lors de la création');
+          },
+        });
+      return;
+    }
 
     this.projectService
       .updateFeature(this.projectId, this.featureId, {
@@ -85,7 +118,7 @@ export class FeatureForm {
           this.router.navigate(['/projects', this.projectId]);
         },
         error: (err) => {
-          this.error.set(err.error?.message || "Erreur lors de la mise à jour");
+          this.error.set(err.error?.message || 'Erreur lors de la mise à jour');
         },
       });
   }

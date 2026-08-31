@@ -22,6 +22,10 @@ export const projectsRoutes: Routes = [
     loadComponent: () => import('./ai-estimation').then((m) => m.AiEstimation),
   },
   {
+    path: ':id/features/new',
+    loadComponent: () => import('./feature-form').then((m) => m.FeatureForm),
+  },
+  {
     path: ':id/features/:featureId/edit',
     loadComponent: () => import('./feature-form').then((m) => m.FeatureForm),
   },
