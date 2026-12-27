@@ -14,5 +14,6 @@ export class AiService {
 
   getAnalyses(projectId: number) {
     return this.http.get<AiAnalysis[]>(`${this.apiUrl}/${projectId}/ai-analyses`);
+    
   }
 }
